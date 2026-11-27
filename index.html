@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en-GB">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>MoLE Simulator</title>
+		<link rel="stylesheet" href="css/mole.css">
+		<script src="https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js"></script>
+		<script type="module" src="js/ui.js"></script>
+	</head>
+	<body>
+		<header class="masthead">
+			<h1 class="masthead__title">MoLE Simulator</h1>
+			<p class="masthead__intro">
+				A model of what could happen if <a href="https://datatracker.ietf.org/doc/draft-jms-mole-architecture/">Moderation of unLinkable Endorsements</a> is deployed. Issuers (Anchors) give users scarce Endorsements, websites redeem them for Credentials with hidden credits, and lean on that signal as hard as you set.
+			</p>
+		</header>
+		<div class="layout">
+			<form class="controls" id="controls">
+				<section class="panel">
+					<h2 class="panel__title">Scale</h2>
+					<div class="fields">
+						<label class="field">Users (sample) <input type="number" data-path="clients" min="200" max="200000" step="100"></label>
+						<label class="field">Websites <input type="number" data-path="sites.count" min="1" max="1000000" step="1"></label>
+						<label class="field">Issuers <input type="number" data-path="issuers" min="1" max="200" step="1"></label>
+					</div>
+					<p class="panel__help panel__help--after">The users are a sample: results are proportions, so 50,000 users stand for a population of any size. Websites are modelled in full, up to a million. A day is one epoch.</p>
+					<p class="panel__help">Issuers are shared evenly across the four kinds the drafts name: account login, payment, ID credential and CAPTCHA. Each website can also vouch for its own regular users.</p>
+				</section>
+
+				<section class="panel">
+					<h2 class="panel__title">Issuers</h2>
+					<p class="panel__help">Each average has a spread: at 0 everyone gets the average, and wider spreads scatter the values while keeping the same average.</p>
+					<div class="fields">
+						<label class="field field--wide">Weighting towards the whales <output data-for="whales"></output>
+							<input type="range" data-path="whales" min="0" max="3" step="0.1">
+							<span class="field__note" id="whales"></span>
+						</label>
+						<label class="field field--wide">How strict issuers are <output data-for="strictness"></output>
+							<input type="range" data-path="strictness" min="-0.5" max="0.5" step="0.05">
+							<span class="field__note">Shifts how often issuers refuse abusive users, and what a fake Endorsement costs</span>
+						</label>
+						<label class="field field--wide field--spread">Spread across issuers <output data-for="strictnessSpread"></output>
+							<input type="range" data-path="strictnessSpread" min="0" max="0.9" step="0.05">
+						</label>
+						<label class="field field--wide">Endorsements per user per day <output data-for="endorsements"></output>
+							<input type="range" data-path="endorsements" min="0" max="10" step="0.5">
+							<span class="field__note">From each issuer a user has a relationship with</span>
+						</label>
+						<label class="field field--wide field--spread">Spread across users <output data-for="endorsementsSpread"></output>
+							<input type="range" data-path="endorsementsSpread" min="0" max="2" step="0.1">
+						</label>
+						<label class="field field--wide">Compromise an issuer
+							<select data-path="compromise">
+								<option value="">None</option>
+								<option value="account">Account login</option>
+								<option value="payment">Payment</option>
+								<option value="id">ID credential</option>
+								<option value="captcha">CAPTCHA</option>
+							</select>
+							<span class="field__note">The largest issuer of that kind sells Endorsements without limit from a third of the way through the run (architecture §10.1)</span>
+						</label>
+					</div>
+				</section>
+
+				<section class="panel">
+					<h2 class="panel__title">Users</h2>
+					<div class="fields">
+						<label class="field field--wide">How bad users are <output data-for="badnessShift"></output>
+							<input type="range" data-path="badnessShift" min="-0.5" max="0.5" step="0.01">
+							<span class="field__note">Shifts the chance each user's requests are abusive</span>
+						</label>
+						<label class="field field--wide field--spread">Spread across users <output data-for="badnessSpread"></output>
+							<input type="range" data-path="badnessSpread" min="0" max="0.9" step="0.05">
+						</label>
+						<label class="field field--wide">How privileged users are <output data-for="privilegeShift"></output>
+							<input type="range" data-path="privilegeShift" min="-0.5" max="0.5" step="0.01">
+							<span class="field__note">Shifts how easily users pass an issuer's checks</span>
+						</label>
+						<label class="field field--wide field--spread">Spread across users <output data-for="privilegeSpread"></output>
+							<input type="range" data-path="privilegeSpread" min="0" max="0.9" step="0.05">
+						</label>
+						<label class="field field--wide">Websites each user visits per day <output data-for="visits"></output>
+							<input type="range" data-path="visits" min="1" max="100" step="1">
+							<span class="field__note">Each needs its own Credential. Delegated agents visit three times as many, the unbanked fewer</span>
+						</label>
+						<label class="field field--wide field--spread">Spread across users <output data-for="visitsSpread"></output>
+							<input type="range" data-path="visitsSpread" min="0" max="2" step="0.1">
+						</label>
+						<label class="field field--wide">Share that are habitual <output data-for="habit"></output>
+							<input type="range" data-path="habit" min="0" max="1" step="0.05">
+							<span class="field__note">The same websites every day, where Credentials carry over; the rest are new each day, picked by popularity</span>
+						</label>
+						<label class="field field--wide field--spread">Spread across users <output data-for="habitSpread"></output>
+							<input type="range" data-path="habitSpread" min="0" max="0.9" step="0.05">
+						</label>
+						<label class="field field--wide">Requests per website visited <output data-for="depth"></output>
+							<input type="range" data-path="depth" min="1" max="20" step="0.5">
+							<span class="field__note">Page loads on each website a day, so heavy users browse widely and deeply. Children browse 1.25 times as deeply, the unbanked 0.85 times</span>
+						</label>
+						<label class="field field--wide field--spread">Spread across users <output data-for="depthSpread"></output>
+							<input type="range" data-path="depthSpread" min="0" max="2" step="0.1">
+						</label>
+						<label class="field field--wide">Websites each abuser targets <output data-for="targets"></output>
+							<input type="range" data-path="targets" min="1" max="20" step="1">
+							<span class="field__note">Abusers concentrate all their requests on these websites</span>
+						</label>
+						<label class="field field--wide field--spread">Spread across abusers <output data-for="targetsSpread"></output>
+							<input type="range" data-path="targetsSpread" min="0" max="2" step="0.1">
+						</label>
+					</div>
+				</section>
+
+				<section class="panel">
+					<h2 class="panel__title">Websites</h2>
+					<div class="fields">
+						<label class="field field--wide">How concentrated traffic is <output data-for="sites.skew"></output>
+							<input type="range" data-path="sites.skew" min="0" max="2" step="0.05">
+							<span class="field__note" id="popularity"></span>
+						</label>
+						<label class="field field--wide">How sternly the signal is used <output data-for="sites.sternness"></output>
+							<input type="range" data-path="sites.sternness" min="0" max="1" step="0.05">
+							<span class="field__note" id="sternness"></span>
+						</label>
+						<label class="field field--wide field--spread">Spread across websites <output data-for="sites.sternnessSpread"></output>
+							<input type="range" data-path="sites.sternnessSpread" min="0" max="0.9" step="0.05">
+						</label>
+						<label class="field field--wide">Credits per Credential (X) <output data-for="sites.credits"></output>
+							<input type="range" data-path="sites.credits" min="1" max="100" step="1">
+							<span class="field__note">Requests a token allows before another Endorsement is needed, the X in X × E</span>
+						</label>
+						<label class="field field--wide field--spread">Spread across websites <output data-for="sites.creditsSpread"></output>
+							<input type="range" data-path="sites.creditsSpread" min="0" max="2" step="0.1">
+						</label>
+					</div>
+				</section>
+
+				<div class="actions">
+					<button type="submit" class="button button--primary" id="run">Run</button>
+					<button type="button" class="button" id="stop" disabled>Stop</button>
+					<button type="button" class="button" id="reset">Reset</button>
+				</div>
+				<progress class="progress" id="progress" value="0" max="1"></progress>
+				<p class="panel__help">Everything else is held at the defaults listed in the <a href="README.md">README</a>.</p>
+			</form>
+
+			<main class="results">
+				<p class="status" id="status">Press Run to simulate the current settings.</p>
+				<dl class="kpis" id="kpis"></dl>
+
+				<section class="block">
+					<h2 class="block__title">Exclusion of legitimate users</h2>
+					<p class="block__help">Legitimate requests from user groups whose average badness is under 0.5, and what happened to them.</p>
+					<div class="charts">
+						<figure class="chart chart--wide"><figcaption>Degraded or blocked, by group per day</figcaption><div data-chart="exclusion"></div></figure>
+						<figure class="chart"><figcaption>Outcome by group</figcaption><div data-chart="outcomes"></div></figure>
+						<figure class="chart"><figcaption>Degraded or blocked, by privilege</figcaption><div data-chart="deciles"></div></figure>
+						<figure class="chart chart--wide"><figcaption>Where legitimate requests go: group → token source → outcome</figcaption><div data-chart="flows"></div></figure>
+					</div>
+				</section>
+
+				<section class="block">
+					<h2 class="block__title">Abuse that gets through</h2>
+					<p class="block__help">Each Endorsement becomes an independent Credential, so an attacker's reach is about X × E (architecture §9.1).</p>
+					<div class="charts">
+						<figure class="chart"><figcaption>Abusive requests per day</figcaption><div data-chart="abuse"></div></figure>
+						<figure class="chart"><figcaption>Where abuse lands</figcaption><div data-chart="sites"></div></figure>
+					</div>
+				</section>
+
+				<section class="block">
+					<h2 class="block__title">Privacy</h2>
+					<p class="block__help">Redemption hides the issuer within the set a website accepts, but a set dominated by one issuer hides little. Every presentation reveals at least one bit (§11.5).</p>
+					<div class="charts">
+						<figure class="chart"><figcaption>Anonymity set per redemption</figcaption><div data-chart="anonymity"></div></figure>
+						<figure class="chart"><figcaption>Presentations per user and website per day</figcaption><div data-chart="contexts"></div></figure>
+					</div>
+				</section>
+
+				<section class="block">
+					<h2 class="block__title">Ecosystem concentration</h2>
+					<p class="block__help">How much redemption flows through a few large issuers, which then gate access across the web.</p>
+					<div class="charts">
+						<figure class="chart"><figcaption>Redemptions by issuer type</figcaption><div data-chart="types"></div></figure>
+						<figure class="chart"><figcaption>Concentration per day</figcaption><div data-chart="concentration"></div></figure>
+					</div>
+				</section>
+			</main>
+		</div>
+	</body>
+</html>
